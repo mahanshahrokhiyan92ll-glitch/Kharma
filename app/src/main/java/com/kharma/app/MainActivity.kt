@@ -127,7 +127,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         Scaffold(containerColor=themeBackground,topBar={
             CenterAlignedTopAppBar(title={Text("خرما",fontWeight=FontWeight.Bold,color=themePrimary)},navigationIcon={Icon(Icons.Default.Spa,null,tint=themePrimary)},actions={IconButton(onClick={settingsOpen=true}){Icon(Icons.Default.Settings,"تنظیمات",tint=themePrimary)}})
         },bottomBar={
-            NavigationBar(containerColor=Color.White){
+            NavigationBar(containerColor=themeBackground){
                 listOf("خانه","محصولات","فروش","سفارش","هزینه","گزارش").forEachIndexed{i,label->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={Icon(listOf(Icons.Default.Home,Icons.Default.Inventory2,Icons.Default.PointOfSale,Icons.Default.ShoppingCart,Icons.Default.Receipt,Icons.Default.Assessment)[i],null)},label={Text(label,fontSize=10.sp)})
                 }
@@ -189,7 +189,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                             items(products,key={it.id}){p->
                                 Card(onClick={selected=p;qty="1";saleUnit="کیلو";dialog=2},modifier=Modifier.fillMaxWidth()){
                                     Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-                                        Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text("${p.price.fa()} تومان / کیلو",color=Color.Gray);if(p.boxPrice>0)Text("${p.boxPrice.fa()} تومان / جعبه",color=Color.Gray)}
+                                        Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text("${p.price.fa()} تومان / کیلو",color=Color.Gray);if(p.boxPrice>0)Text("${p.boxPrice.fa()} تومان / جعبه",color=Color.Gray);if(p.itemPrice>0)Text("${p.itemPrice.fa()} تومان / عدد",color=Color.Gray)}
                                         Text("ثبت فروش",color=green)
                                     }
                                 }
@@ -295,9 +295,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     9->Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Field("نام خریدار",buyerName){buyerName=it};Field("شماره تماس (اختیاری)",buyerPhone,KeyboardType.Phone){buyerPhone=it}
                         Text("انتخاب محصول",fontWeight=FontWeight.Bold);products.forEach{p->FilterChip(selected=orderProduct?.id==p.id,onClick={orderProduct=p},label={Text(p.name)})}
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=orderUnit=="کیلو",onClick={orderUnit="کیلو"},label={Text("کیلویی")});FilterChip(selected=orderUnit=="جعبه",onClick={orderUnit="جعبه"},label={Text("جعبه‌ای")})}
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=orderUnit=="کیلو",onClick={orderUnit="کیلو"},label={Text("کیلویی")});FilterChip(selected=orderUnit=="جعبه",onClick={orderUnit="جعبه"},label={Text("جعبه‌ای")});FilterChip(selected=orderUnit=="عدد",onClick={orderUnit="عدد"},label={Text("عددی")})}
                         Field("مقدار ($orderUnit)",orderQty,KeyboardType.Decimal){orderQty=it}
-                        val pr=orderProduct;val unitPrice=if(orderUnit=="کیلو")pr?.price?:0L else pr?.boxPrice?:0L
+                        val pr=orderProduct;val unitPrice=when(orderUnit){"کیلو"->pr?.price?:0L;"جعبه"->pr?.boxPrice?:0L;else->pr?.itemPrice?:0L}
                         Text("قیمت واحد: ${unitPrice.fa()} تومان",color=green)
                         Field("بیعانه / مبلغ پرداختی",orderDeposit,KeyboardType.Number){orderDeposit=it};Field("توضیحات",orderNotes){orderNotes=it}
                         val q=orderQty.replace(',','.').toDoubleOrNull()?:0.0;val total=(q*unitPrice).toLong();val dep=orderDeposit.toLongOrNull()?:0L
@@ -331,7 +331,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         }
                     }
                     3->{val a=amount.toLongOrNull();if(title.isNotBlank()&&a!=null&&a>0){expenses.add(0,Expense(title,a));persist();dialog=0}}
-                    9->{val p=orderProduct;val q=orderQty.replace(',','.').toDoubleOrNull();val dep=orderDeposit.toLongOrNull();val unitPrice=if(orderUnit=="کیلو")p?.price?:0L else if(orderUnit=="جعبه")p?.boxPrice?:0L else p?.itemPrice?:0L
+                    9->{val p=orderProduct;val q=orderQty.replace(',','.').toDoubleOrNull();val dep=orderDeposit.toLongOrNull();val unitPrice=when(orderUnit){"کیلو"->p?.price?:0L;"جعبه"->p?.boxPrice?:0L;else->p?.itemPrice?:0L}
                         if(buyerName.isNotBlank()&&p!=null&&q!=null&&q>0&&dep!=null&&dep>=0&&unitPrice>0&&dep<=(q*unitPrice).toLong()){orders.add(0,BuyerOrder(buyer=buyerName.trim(),phone=buyerPhone.trim(),product=p.name,qty=q,unit=orderUnit,unitPrice=unitPrice,paid=dep,notes=orderNotes.trim()));persist();dialog=0}
                     }
                     10->{val old=paymentOrder;val a=paymentAmount.toLongOrNull();if(old!=null&&a!=null&&a>0&&a<=old.debt){val i=orders.indexOfFirst{it.id==old.id};if(i>=0)orders[i]=old.copy(paid=old.paid+a);persist();dialog=0}}
