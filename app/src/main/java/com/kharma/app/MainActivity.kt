@@ -3,6 +3,7 @@ package com.kharma.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -97,7 +98,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var eggOpen by remember{mutableStateOf(false)}
     var dateBurst by remember{mutableStateOf(false)}
     DisposableEffect(activity) {
-        val sensorManager = activity.getSystemService(ComponentActivity.SENSOR_SERVICE) as SensorManager
+        val sensorManager = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         var lastShake = 0L
         val listener = object : SensorEventListener {
