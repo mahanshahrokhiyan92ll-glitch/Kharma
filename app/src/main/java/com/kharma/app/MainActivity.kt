@@ -77,7 +77,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         val snapshots=mapOf("p" to p.toString(),"s" to s.toString(),"e" to e.toString(),"o" to o.toString())
         durableStore.saveAll(snapshots)
         // Keep legacy copies temporarily for rollback compatibility.
-        prefs.edit().putString("p",p.toString()).putString("s",s.toString()).putString("e",e.toString()).apply()
+        prefs.edit().putString("p",p.toString()).putString("s",s.toString()).putString("e",e.toString()).putString("o",o.toString()).apply()
     }
     var tab by remember{mutableIntStateOf(0)}
     var dialog by remember{mutableIntStateOf(0)}
@@ -188,7 +188,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                             orders.groupBy{it.buyer}.forEach{(customer,list)->Text("$customer • ${list.sumOf{it.total}.fa()} خرید • ${list.sumOf{it.debt}.fa()} تومان بدهی",fontSize=12.sp,modifier=Modifier.padding(vertical=3.dp))}
                         }
                     }
-                    3->{
+                    4->{
                         Row(verticalAlignment=Alignment.CenterVertically){Text("هزینه‌ها",fontSize=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Button(onClick={title="";amount="";dialog=3}){Icon(Icons.Default.Add,null);Text("ثبت هزینه")}}
                         LazyColumn{items(expenses){e->
                             Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically){
