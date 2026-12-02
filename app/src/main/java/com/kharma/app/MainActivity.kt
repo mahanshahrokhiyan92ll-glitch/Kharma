@@ -96,6 +96,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var resetTarget by remember{mutableStateOf("sales")}
     var buyerName by remember{mutableStateOf("")};var buyerPhone by remember{mutableStateOf("")};var orderQty by remember{mutableStateOf("1")};var orderUnit by remember{mutableStateOf("کیلو")};var orderDeposit by remember{mutableStateOf("0")};var orderNotes by remember{mutableStateOf("")};var orderProduct by remember{mutableStateOf<Product?>(null)}
     var paymentOrder by remember{mutableStateOf<BuyerOrder?>(null)};var paymentAmount by remember{mutableStateOf("")}
+    var editingOrder by remember{mutableStateOf<BuyerOrder?>(null)};var editBuyerName by remember{mutableStateOf("")};var editBuyerPhone by remember{mutableStateOf("")};var editOrderQty by remember{mutableStateOf("")};var editOrderUnit by remember{mutableStateOf("کیلو")};var editOrderPrice by remember{mutableStateOf("")};var editOrderPaid by remember{mutableStateOf("")};var editOrderNotes by remember{mutableStateOf("")};var deletingOrder by remember{mutableStateOf<BuyerOrder?>(null)}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null){try{activity.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};photoUri=uri.toString()}
     }
@@ -178,7 +179,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                                     Text("پرداختی: ${o.paid.fa()}  |  مانده: ${o.debt.fa()} تومان",fontSize=12.sp,color=if(o.debt>0)Color(0xFFB45309) else green)
                                     if(o.phone.isNotBlank())Text(o.phone,fontSize=12.sp,color=Color.Gray)
                                     if(o.notes.isNotBlank())Text(o.notes,fontSize=12.sp,color=Color.Gray)
-                                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                        OutlinedButton(onClick={editingOrder=o;editBuyerName=o.buyer;editBuyerPhone=o.phone;editOrderQty=o.qty.toString();editOrderUnit=o.unit;editOrderPrice=o.unitPrice.toString();editOrderPaid=o.paid.toString();editOrderNotes=o.notes;dialog=11}){Text("ویرایش")}
+                                        OutlinedButton(onClick={deletingOrder=o;dialog=12}){Text("حذف")}
                                         if(o.debt>0)OutlinedButton(onClick={paymentOrder=o;paymentAmount=o.debt.toString();dialog=10}){Text("ثبت پرداخت")}
                                         OutlinedButton(onClick={val i=orders.indexOfFirst{it.id==o.id};if(i>=0){orders[i]=o.copy(status=when(o.status){"ثبت‌شده"->"درحال آماده‌سازی";"درحال آماده‌سازی"->"آماده تحویل";"آماده تحویل"->"تحویل‌شده";else->"ثبت‌شده"});persist()}}){Text("تغییر وضعیت")}
                                     }
@@ -218,7 +221,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         }
         if(dialog!=0)AlertDialog(
             onDismissRequest={dialog=0},
-            title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";9->"ثبت سفارش خریدار";10->"ثبت پرداخت مشتری";else->"حذف محصول"})},
+            title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";9->"ثبت سفارش خریدار";10->"ثبت پرداخت مشتری";11->"ویرایش سفارش";12->"حذف سفارش";else->"حذف محصول"})},
             text={
                 when(dialog){
                     1,4->Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -252,6 +255,8 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         Text("مبلغ کل: ${total.fa()} تومان • مانده: ${(total-dep).coerceAtLeast(0).fa()} تومان",fontWeight=FontWeight.Bold)
                     }
                     10->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(paymentOrder?.buyer.orEmpty(),fontWeight=FontWeight.Bold);Field("مبلغ پرداختی (تومان)",paymentAmount,KeyboardType.Number){paymentAmount=it}}
+                    11->Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Field("نام خریدار",editBuyerName){editBuyerName=it};Field("شماره تماس",editBuyerPhone,KeyboardType.Phone){editBuyerPhone=it};Field("مقدار",editOrderQty,KeyboardType.Decimal){editOrderQty=it};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=editOrderUnit=="کیلو",onClick={editOrderUnit="کیلو"},label={Text("کیلویی")});FilterChip(selected=editOrderUnit=="جعبه",onClick={editOrderUnit="جعبه"},label={Text("جعبه‌ای")})};Field("قیمت واحد (تومان)",editOrderPrice,KeyboardType.Number){editOrderPrice=it};Field("مجموع پرداخت‌شده (تومان)",editOrderPaid,KeyboardType.Number){editOrderPaid=it};Field("توضیحات",editOrderNotes){editOrderNotes=it};val q=editOrderQty.replace(',','.').toDoubleOrNull()?:0.0;val p=editOrderPrice.toLongOrNull()?:0L;val paid=editOrderPaid.toLongOrNull()?:0L;Text("کل: ${(q*p).toLong().fa()} • مانده: ${((q*p).toLong()-paid).coerceAtLeast(0).fa()} تومان",fontWeight=FontWeight.Bold)}
+                    12->Text("سفارش ${deletingOrder?.buyer.orEmpty()} حذف شود؟ این کار فقط همین سفارش را حذف می‌کند.")
                     5->Text("محصول «${selected?.name.orEmpty()}» حذف شود؟ فروش‌های قبلی باقی می‌مانند.")
                     6->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(editingSale?.name.orEmpty(),fontWeight=FontWeight.Bold);Field("مقدار فروش",editQty,KeyboardType.Decimal){editQty=it};Field("قیمت واحد",editPrice,KeyboardType.Number){editPrice=it};Field("بهای خرید واحد",editCost,KeyboardType.Number){editCost=it}}
                     7->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Field("عنوان هزینه",editTitle){editTitle=it};Field("مبلغ هزینه",editAmount,KeyboardType.Number){editAmount=it}}
@@ -281,12 +286,14 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         if(buyerName.isNotBlank()&&p!=null&&q!=null&&q>0&&dep!=null&&dep>=0&&unitPrice>0&&dep<=(q*unitPrice).toLong()){orders.add(0,BuyerOrder(buyer=buyerName.trim(),phone=buyerPhone.trim(),product=p.name,qty=q,unit=orderUnit,unitPrice=unitPrice,paid=dep,notes=orderNotes.trim()));persist();dialog=0}
                     }
                     10->{val old=paymentOrder;val a=paymentAmount.toLongOrNull();if(old!=null&&a!=null&&a>0&&a<=old.debt){val i=orders.indexOfFirst{it.id==old.id};if(i>=0)orders[i]=old.copy(paid=old.paid+a);persist();dialog=0}}
+                    11->{val old=editingOrder;val q=editOrderQty.replace(',','.').toDoubleOrNull();val p=editOrderPrice.toLongOrNull();val paid=editOrderPaid.toLongOrNull();if(old!=null&&editBuyerName.isNotBlank()&&q!=null&&q>0&&p!=null&&p>0&&paid!=null&&paid>=0&&(q*p).toLong()>=paid){val i=orders.indexOfFirst{it.id==old.id};if(i>=0)orders[i]=old.copy(buyer=editBuyerName.trim(),phone=editBuyerPhone.trim(),qty=q,unit=editOrderUnit,unitPrice=p,paid=paid,notes=editOrderNotes.trim());persist();dialog=0}}
+                    12->{deletingOrder?.let{target->orders.removeAll{it.id==target.id};persist()};dialog=0}
                     5->{selected?.let{p->products.removeAll{it.id==p.id};persist()};dialog=0}
                     6->{val old=editingSale;val q=editQty.replace(',','.').toDoubleOrNull();val p=editPrice.toLongOrNull();val co=editCost.toLongOrNull();if(old!=null&&q!=null&&q>0&&p!=null&&co!=null){val i=sales.indexOf(old);if(i>=0)sales[i]=old.copy(qty=q,price=p,cost=co);persist();dialog=0}}
                     7->{val old=editingExpense;val a=editAmount.toLongOrNull();if(old!=null&&editTitle.isNotBlank()&&a!=null&&a>0){val i=expenses.indexOf(old);if(i>=0)expenses[i]=old.copy(title=editTitle,amount=a);persist();dialog=0}}
                     8->{if(resetTarget=="sales")sales.clear() else expenses.clear();persist();dialog=0}
                 }
-            }){Text(if(dialog==5)"حذف کن" else "ذخیره")}},
+            }){Text(if(dialog==5||dialog==12)"حذف کن" else "ذخیره")}},
             dismissButton={TextButton(onClick={dialog=0}){Text("انصراف")}}
         )
     }
