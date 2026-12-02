@@ -274,6 +274,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr){
         if(settingsOpen)Dialog(onDismissRequest={settingsOpen=false},properties=DialogProperties(usePlatformDefaultWidth=false)){
             Box(Modifier.fillMaxSize(),contentAlignment=Alignment.CenterEnd){
                 Row(Modifier.fillMaxSize().background(Color.Black.copy(alpha=0.35f)),horizontalArrangement=Arrangement.End){
@@ -295,6 +296,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     }
                 }
             }
+        }
         }
         if(snakeOpen)AlertDialog(onDismissRequest={snakeOpen=false},title={Text("بازی مار 🐍")},text={SnakeGame()},confirmButton={TextButton(onClick={snakeOpen=false}){Text("بستن بازی")}})
         if(wheelOpen)AlertDialog(onDismissRequest={wheelOpen=false},title={Text("🎰 گردونه شانس")},text={WheelOfFortune()},confirmButton={TextButton(onClick={wheelOpen=false}){Text("بستن")}})
