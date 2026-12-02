@@ -3,6 +3,10 @@ package com.kharma.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -91,6 +95,28 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var snakeOpen by remember{mutableStateOf(false)}
     var wheelOpen by remember{mutableStateOf(false)}
     var eggOpen by remember{mutableStateOf(false)}
+    var dateBurst by remember{mutableStateOf(false)}
+    DisposableEffect(activity) {
+        val sensorManager = activity.getSystemService(ComponentActivity.SENSOR_SERVICE) as SensorManager
+        val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        var lastShake = 0L
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val x = event.values[0] / SensorManager.GRAVITY_EARTH
+                val y = event.values[1] / SensorManager.GRAVITY_EARTH
+                val z = event.values[2] / SensorManager.GRAVITY_EARTH
+                val force = kotlin.math.sqrt(x*x + y*y + z*z)
+                val now = System.currentTimeMillis()
+                if (force > 2.7f && now - lastShake > 1800L) {
+                    lastShake = now
+                    dateBurst = true
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        if (accelerometer != null) sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+        onDispose { sensorManager.unregisterListener(listener) }
+    }
     var selectedTheme by remember{mutableStateOf(prefs.getString("theme","سبز کلاسیک") ?: "سبز کلاسیک")}
     val themes=listOf("سبز کلاسیک","آبی اقیانوسی","بنفش","تیره","نارنجی")
     var dialog by remember{mutableIntStateOf(0)}
@@ -276,9 +302,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         }
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr){
         if(settingsOpen)Dialog(onDismissRequest={settingsOpen=false},properties=DialogProperties(usePlatformDefaultWidth=false)){
-            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.CenterEnd){
-                Row(Modifier.fillMaxSize().background(Color.Black.copy(alpha=0.35f)),horizontalArrangement=Arrangement.End){
-                    Surface(Modifier.fillMaxHeight().width(310.dp),color=themeBackground,shape=RoundedCornerShape(topStart=22.dp,bottomStart=22.dp)){
+            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.CenterStart){
+                Row(Modifier.fillMaxSize().background(Color.Black.copy(alpha=0.35f)),horizontalArrangement=Arrangement.Start){
+                    Surface(Modifier.fillMaxHeight().width(310.dp),color=themeBackground,shape=RoundedCornerShape(topEnd=22.dp,bottomEnd=22.dp)){
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl){
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                 Row(verticalAlignment=Alignment.CenterVertically){Text("تنظیمات",fontSize=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));IconButton(onClick={settingsOpen=false}){Icon(Icons.Default.Close,"بستن")}}
@@ -298,6 +324,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
             }
         }
         }
+        if(dateBurst) DateExplosionOverlay { dateBurst=false }
         if(snakeOpen)AlertDialog(onDismissRequest={snakeOpen=false},title={Text("بازی مار 🐍")},text={SnakeGame()},confirmButton={TextButton(onClick={snakeOpen=false}){Text("بستن بازی")}})
         if(wheelOpen)AlertDialog(onDismissRequest={wheelOpen=false},title={Text("🎰 گردونه شانس")},text={WheelOfFortune()},confirmButton={TextButton(onClick={wheelOpen=false}){Text("بستن")}})
         if(eggOpen)AlertDialog(onDismissRequest={eggOpen=false},title={Text("🥚 تخم‌مرغ شانسی")},text={LuckyEgg()},confirmButton={TextButton(onClick={eggOpen=false}){Text("بستن")}})
@@ -383,6 +410,39 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         )
     }
 }
+@Composable private fun DateExplosionOverlay(onFinished: () -> Unit) {
+    var progress by remember { mutableFloatStateOf(0f) }
+    val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 650),
+        label = "dateBurst"
+    )
+    LaunchedEffect(Unit) {
+        progress = 1f
+        delay(1500)
+        onFinished()
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val radius = size.minDimension * 0.38f * animatedProgress
+            for (i in 0 until 24) {
+                val angle = (2.0 * Math.PI * i / 24.0).toFloat()
+                val distance = radius * (0.55f + (i % 4) * 0.15f)
+                val px = cx + kotlin.math.cos(angle) * distance
+                val py = cy + kotlin.math.sin(angle) * distance
+                val colors = listOf(Color(0xFFFFC857), Color(0xFF8BC34A), Color(0xFFB36B32), Color(0xFFFF7043))
+                drawCircle(colors[i % colors.size], radius = 5.dp.toPx() * (1f - animatedProgress * 0.25f), center = Offset(px, py))
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("🌴", fontSize = 82.sp)
+            Text("انفجار خرماااا! 💥", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF176B45))
+        }
+    }
+}
+
 @Composable private fun Metric(label:String,value:Long,unit:String="تومان"){
     Card(Modifier.fillMaxWidth().padding(vertical=5.dp),shape=RoundedCornerShape(16.dp)){
         Column(Modifier.padding(16.dp)){Text(label,color=Color.Gray);Text("${value.fa()} $unit",fontSize=22.sp,fontWeight=FontWeight.Bold,color=green)}
