@@ -68,9 +68,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
  }}
  if(dialog!=0) AlertDialog(onDismissRequest={dialog=0},title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";else->"ثبت هزینه"})},text={
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
- if(dialog==1){Field("نام محصول",name){name=it};Field("قیمت فروش هر کیلو (تومان)",price){price=it};Field("قیمت خرید هر کیلو (تومان)",cost){cost=it}}
- if(dialog==2){Text(selected?.name.orEmpty());Field("مقدار به کیلو",qty){qty=it}}
- if(dialog==3){Field("عنوان هزینه",title){title=it};Field("مبلغ (تومان)",amount){amount=it}}
+ if(dialog==1){Field("نام محصول",name){name=it};Field("قیمت فروش هر کیلو (تومان)",price,KeyboardType.Number){price=it};Field("قیمت خرید هر کیلو (تومان)",cost,KeyboardType.Number){cost=it}}
+ if(dialog==2){Text(selected?.name.orEmpty());Field("مقدار به کیلو",qty,KeyboardType.Decimal){qty=it}}
+ if(dialog==3){Field("عنوان هزینه",title){title=it};Field("مبلغ (تومان)",amount,KeyboardType.Number){amount=it}}
  }
  },confirmButton={TextButton(onClick={
  when(dialog){
@@ -81,4 +81,4 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
  }){Text("ذخیره")}},dismissButton={TextButton(onClick={dialog=0}){Text("انصراف")}})
 }
 @Composable private fun Metric(label:String,value:Long){Card(Modifier.fillMaxWidth().padding(vertical=5.dp),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp)){Text(label,color=Color.Gray);Text("${value.fa()} تومان",fontSize=22.sp,fontWeight=FontWeight.Bold,color=green)}}}
-@Composable private fun Field(label:String,value:String,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))}
+@Composable private fun Field(label:String,value:String,keyboardType:KeyboardType=KeyboardType.Text,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=keyboardType))}
