@@ -453,3 +453,30 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         Button(onClick={::restart},modifier=Modifier.fillMaxWidth()){Text("شروع دوباره")}
     }
 }
+
+@Composable private fun WheelOfFortune(){
+    val prizes=listOf("🎁 جایزه ویژه! امروز شانس با توئه","🌴 یک خرمای طلایی نصیبت شد","😂 یک لبخند رایگان گرفتی","⭐ امتیاز خوش‌شانسی: ۱۰","🍀 دوباره تلاش کن، قهرمان!")
+    var result by remember{mutableStateOf("برای چرخاندن گردونه دکمه را بزن!")}
+    var spins by remember{mutableIntStateOf(0)}
+    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Box(Modifier.fillMaxWidth().height(150.dp),contentAlignment=Alignment.Center){
+            Surface(shape=RoundedCornerShape(100.dp),color=Color(0xFFFFE6A6),modifier=Modifier.size(138.dp)){
+                Box(contentAlignment=Alignment.Center){Text(if(spins==0)"🎰" else listOf("🎁","🌴","😂","⭐","🍀")[spins%5],fontSize=54.sp)}
+            }
+        }
+        Text(result,textAlign=TextAlign.Center,fontWeight=FontWeight.Bold,color=green)
+        Button(onClick={spins++;result=prizes.random()},modifier=Modifier.fillMaxWidth()){Text("بچرخون!")}
+        Text("تعداد دفعات بازی: $spins",fontSize=12.sp,color=Color.Gray)
+    }
+}
+
+@Composable private fun LuckyEgg(){
+    val surprises=listOf("🎉 سورپرایز! امروز روز شانس توئه!","😂 یک جوک: چرا خرما هیچ‌وقت تنها نیست؟ چون همیشه هسته داره!","🌟 تو برنده‌ی لبخند امروز شدی!","🍬 یک آب‌نبات خیالی برای قهرمان!","🐣 جوجه‌ی شانس از تخم بیرون اومد!")
+    var opened by remember{mutableStateOf(false)}
+    var surprise by remember{mutableStateOf("")}
+    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Text(if(opened)"🐣" else "🥚",fontSize=76.sp)
+        Text(if(opened)surprise else "روی تخم‌مرغ بزن و سورپرایزت رو کشف کن!",textAlign=TextAlign.Center,fontWeight=FontWeight.Bold,color=green)
+        Button(onClick={opened=true;surprise=surprises.random()},modifier=Modifier.fillMaxWidth()){Text(if(opened)"یکی دیگه باز کن!" else "بازش کن!")}
+    }
+}
