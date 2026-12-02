@@ -50,19 +50,20 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun Kharma(activity:ComponentActivity){
     val prefs=activity.getSharedPreferences("kharma",0)
+    val durableStore=remember { KharmaStore(activity) }
     val products=remember{mutableStateListOf<Product>().apply{
-        try{val a=JSONArray(prefs.getString("p","[]"));for(i in 0 until a.length()){
+        try{val a=JSONArray(durableStore.readOrImport("p",prefs.getString("p","[]") ?: "[]"));for(i in 0 until a.length()){
             val o=a.getJSONObject(i)
             add(Product(o.getString("id"),o.getString("name"),o.getLong("price"),o.getLong("cost"),o.optLong("boxPrice",0),o.optLong("boxCost",0),o.optString("imageUri","")))
         }}catch(_:Exception){}
     }}
     val sales=remember{mutableStateListOf<Sale>().apply{
-        try{val a=JSONArray(prefs.getString("s","[]"));for(i in 0 until a.length()){
+        try{val a=JSONArray(durableStore.readOrImport("s",prefs.getString("s","[]") ?: "[]"));for(i in 0 until a.length()){
             val o=a.getJSONObject(i);add(Sale(o.getString("name"),o.getDouble("qty"),o.getLong("price"),o.getLong("cost"),o.optString("unit","کیلو"),o.getLong("time")))
         }}catch(_:Exception){}
     }}
     val expenses=remember{mutableStateListOf<Expense>().apply{
-        try{val a=JSONArray(prefs.getString("e","[]"));for(i in 0 until a.length()){
+        try{val a=JSONArray(durableStore.readOrImport("e",prefs.getString("e","[]") ?: "[]"));for(i in 0 until a.length()){
             val o=a.getJSONObject(i);add(Expense(o.getString("title"),o.getLong("amount"),o.getLong("time")))
         }}catch(_:Exception){}
     }}
@@ -70,6 +71,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         val p=JSONArray();products.forEach{p.put(JSONObject().put("id",it.id).put("name",it.name).put("price",it.price).put("cost",it.cost).put("boxPrice",it.boxPrice).put("boxCost",it.boxCost).put("imageUri",it.imageUri))}
         val s=JSONArray();sales.forEach{s.put(JSONObject().put("name",it.name).put("qty",it.qty).put("price",it.price).put("cost",it.cost).put("unit",it.unit).put("time",it.time))}
         val e=JSONArray();expenses.forEach{e.put(JSONObject().put("title",it.title).put("amount",it.amount).put("time",it.time))}
+        val snapshots=mapOf("p" to p.toString(),"s" to s.toString(),"e" to e.toString())
+        durableStore.saveAll(snapshots)
+        // Keep legacy copies temporarily for rollback compatibility.
         prefs.edit().putString("p",p.toString()).putString("s",s.toString()).putString("e",e.toString()).apply()
     }
     var tab by remember{mutableIntStateOf(0)}
