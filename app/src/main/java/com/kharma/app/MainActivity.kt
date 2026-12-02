@@ -8,7 +8,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -146,7 +148,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }){pad->
-            Column(Modifier.fillMaxSize().background(themeBackground).padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier).pointerInput(tab){var swipe=0f;detectVerticalDragGestures(onVerticalDrag={_,amount->swipe+=amount},onDragEnd={if(tab==0&&swipe < -90f){secretOpen=true;secretUnlocked=false;secretPassword="";secretError="";secretMessage=""};swipe=0f},onDragCancel={swipe=0f})}){
+            Column(Modifier.fillMaxSize().background(themeBackground).padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier).pointerInput(tab){awaitEachGesture{val down=awaitFirstDown(requireUnconsumed=false);var lastY=down.position.y;var swipe=0f;var pressed=true;while(pressed){val event=awaitPointerEvent(PointerEventPass.Final);val change=event.changes.firstOrNull{it.id==down.id};if(change!=null){swipe+=change.position.y-lastY;lastY=change.position.y;pressed=change.pressed}else pressed=false};if(tab==0&&swipe < -90f){secretOpen=true;secretUnlocked=false;secretPassword="";secretError="";secretMessage=""}}}){
                 when(tab){
                     0->{
                         Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold,color=themePrimary);Text("خلاصه کسب‌وکار",color=Color.Gray)
