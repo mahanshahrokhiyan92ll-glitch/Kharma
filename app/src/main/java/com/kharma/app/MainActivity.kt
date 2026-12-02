@@ -79,6 +79,14 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var qty by remember{mutableStateOf("1")};var saleUnit by remember{mutableStateOf("کیلو")}
     var title by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")}
     var selected by remember{mutableStateOf<Product?>(null)}
+    var editingSale by remember{mutableStateOf<Sale?>(null)}
+    var editingExpense by remember{mutableStateOf<Expense?>(null)}
+    var editQty by remember{mutableStateOf("")}
+    var editPrice by remember{mutableStateOf("")}
+    var editCost by remember{mutableStateOf("")}
+    var editTitle by remember{mutableStateOf("")}
+    var editAmount by remember{mutableStateOf("")}
+    var resetTarget by remember{mutableStateOf("sales")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null){try{activity.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};photoUri=uri.toString()}
     }
@@ -102,6 +110,17 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     0->{
                         Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("خلاصه کسب‌وکار",color=Color.Gray)
                         Spacer(Modifier.height(16.dp));Metric("مجموع فروش",revenue);Metric("سود خالص",profit);Metric("تعداد محصولات",products.size.toLong());Metric("تعداد فروش‌ها",sales.size.toLong())
+                        Spacer(Modifier.height(14.dp))
+                        Text("فروش‌های اخیر",fontWeight=FontWeight.Bold)
+                        sales.take(5).forEach { sale ->
+                            Card(Modifier.fillMaxWidth().padding(vertical=3.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)){Text(sale.name,fontWeight=FontWeight.Bold);Text("${sale.qty} ${sale.unit} • ${sale.total.fa()} تومان",fontSize=12.sp)}
+                                    IconButton(onClick={editingSale=sale;editQty=sale.qty.toString();editPrice=sale.price.toString();editCost=sale.cost.toString();dialog=6}){Icon(Icons.Default.Edit,"ویرایش")}
+                                }
+                            }
+                        }
+                        OutlinedButton(onClick={resetTarget="sales";dialog=8},modifier=Modifier.fillMaxWidth()){Text("ریست آمار فروش")}
                         Spacer(Modifier.height(14.dp));Text("ساخته شده توسط ماهان",Modifier.fillMaxWidth(),color=green,textAlign=TextAlign.Center,fontSize=12.sp)
                     }
                     1->{
@@ -140,20 +159,35 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     }
                     3->{
                         Row(verticalAlignment=Alignment.CenterVertically){Text("هزینه‌ها",fontSize=22.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Button(onClick={title="";amount="";dialog=3}){Icon(Icons.Default.Add,null);Text("ثبت هزینه")}}
-                        LazyColumn{items(expenses){e->Text("${e.title} • ${e.amount.fa()} تومان",Modifier.padding(10.dp))}}
+                        LazyColumn{items(expenses){e->
+                            Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically){
+                                Text("${e.title} • ${e.amount.fa()} تومان",Modifier.weight(1f))
+                                IconButton(onClick={editingExpense=e;editTitle=e.title;editAmount=e.amount.toString();dialog=7}){Icon(Icons.Default.Edit,"ویرایش")}
+                            }
+                        }}}
                     }
                     4->{
                         Text("گزارش مالی",fontSize=22.sp,fontWeight=FontWeight.Bold);Metric("کل فروش",revenue)
                         Metric("بهای تمام‌شده",sales.sumOf{(it.qty*it.cost).toLong()})
                         Metric("هزینه‌ها",expenses.sumOf{it.amount});Metric("سود خالص",profit)
                         Text("سود خالص = فروش − بهای خرید کالا − هزینه‌ها",color=Color.Gray,fontSize=12.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("سوابق فروش و هزینه",fontWeight=FontWeight.Bold)
+                        LazyColumn(Modifier.weight(1f,fill=false)){
+                            items(sales){sale->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${sale.name} • ${sale.total.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingSale=sale;editQty=sale.qty.toString();editPrice=sale.price.toString();editCost=sale.cost.toString();dialog=6}){Icon(Icons.Default.Edit,"ویرایش")}}}
+                            items(expenses){expense->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${expense.title} • ${expense.amount.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingExpense=expense;editTitle=expense.title;editAmount=expense.amount.toString();dialog=7}){Icon(Icons.Default.Edit,"ویرایش")}}}
+                        }
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            OutlinedButton(onClick={resetTarget="sales";dialog=8},modifier=Modifier.weight(1f)){Text("ریست فروش")}
+                            OutlinedButton(onClick={resetTarget="expenses";dialog=8},modifier=Modifier.weight(1f)){Text("ریست هزینه‌ها")}
+                        }
                     }
                 }
             }
         }
         if(dialog!=0)AlertDialog(
             onDismissRequest={dialog=0},
-            title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";else->"حذف محصول"})},
+            title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";else->"حذف محصول"})},
             text={
                 when(dialog){
                     1,4->Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -176,6 +210,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     }
                     3->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Field("عنوان هزینه",title){title=it};Field("مبلغ (تومان)",amount,KeyboardType.Number){amount=it}}
                     5->Text("محصول «${selected?.name.orEmpty()}» حذف شود؟ فروش‌های قبلی باقی می‌مانند.")
+                    6->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(editingSale?.name.orEmpty(),fontWeight=FontWeight.Bold);Field("مقدار فروش",editQty,KeyboardType.Decimal){editQty=it};Field("قیمت واحد",editPrice,KeyboardType.Number){editPrice=it};Field("بهای خرید واحد",editCost,KeyboardType.Number){editCost=it}}
+                    7->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Field("عنوان هزینه",editTitle){editTitle=it};Field("مبلغ هزینه",editAmount,KeyboardType.Number){editAmount=it}}
+                    8->Text(if(resetTarget=="sales")"همه سوابق فروش پاک و آمار فروش صفر شود؟" else "همه هزینه‌ها پاک و آمار هزینه صفر شود؟")
                 }
             },
             confirmButton={TextButton(onClick={
@@ -198,6 +235,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     }
                     3->{val a=amount.toLongOrNull();if(title.isNotBlank()&&a!=null&&a>0){expenses.add(0,Expense(title,a));persist();dialog=0}}
                     5->{selected?.let{p->products.removeAll{it.id==p.id};persist()};dialog=0}
+                    6->{val old=editingSale;val q=editQty.replace(',','.').toDoubleOrNull();val p=editPrice.toLongOrNull();val co=editCost.toLongOrNull();if(old!=null&&q!=null&&q>0&&p!=null&&co!=null){val i=sales.indexOf(old);if(i>=0)sales[i]=old.copy(qty=q,price=p,cost=co);persist();dialog=0}}
+                    7->{val old=editingExpense;val a=editAmount.toLongOrNull();if(old!=null&&editTitle.isNotBlank()&&a!=null&&a>0){val i=expenses.indexOf(old);if(i>=0)expenses[i]=old.copy(title=editTitle,amount=a);persist();dialog=0}}
+                    8->{if(resetTarget=="sales")sales.clear() else expenses.clear();persist();dialog=0}
                 }
             }){Text(if(dialog==5)"حذف کن" else "ذخیره")}},
             dismissButton={TextButton(onClick={dialog=0}){Text("انصراف")}}
