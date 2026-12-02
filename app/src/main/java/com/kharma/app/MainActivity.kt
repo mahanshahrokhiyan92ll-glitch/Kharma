@@ -35,7 +35,7 @@ import java.util.UUID
 
 private val green = Color(0xFF176B45)
 private val cream = Color(0xFFF6F8F4)
-private data class Product(val id:String=UUID.randomUUID().toString(),val name:String,val price:Long,val cost:Long,val boxPrice:Long=0,val boxCost:Long=0,val imageUri:String="")
+private data class Product(val id:String=UUID.randomUUID().toString(),val name:String,val price:Long,val cost:Long,val boxPrice:Long=0,val boxCost:Long=0,val itemPrice:Long=0,val itemCost:Long=0,val imageUri:String="")
 private data class Sale(val name:String,val qty:Double,val price:Long,val cost:Long,val unit:String="کیلو",val time:Long=System.currentTimeMillis()) {
     val total=(qty*price).toLong()
     val profit=total-(qty*cost).toLong()
@@ -55,7 +55,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     val products=remember{mutableStateListOf<Product>().apply{
         try{val a=JSONArray(durableStore.readOrImport("p",prefs.getString("p","[]") ?: "[]"));for(i in 0 until a.length()){
             val o=a.getJSONObject(i)
-            add(Product(o.getString("id"),o.getString("name"),o.getLong("price"),o.getLong("cost"),o.optLong("boxPrice",0),o.optLong("boxCost",0),o.optString("imageUri","")))
+            add(Product(o.getString("id"),o.getString("name"),o.getLong("price"),o.getLong("cost"),o.optLong("boxPrice",0),o.optLong("boxCost",0),o.optLong("itemPrice",0),o.optLong("itemCost",0),o.optString("imageUri","")))
         }}catch(_:Exception){}
     }}
     val sales=remember{mutableStateListOf<Sale>().apply{
@@ -70,7 +70,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     }}
     val orders=remember{mutableStateListOf<BuyerOrder>().apply{try{val a=JSONArray(durableStore.readOrImport("o",prefs.getString("o","[]") ?: "[]"));for(i in 0 until a.length()){val o=a.getJSONObject(i);add(BuyerOrder(o.getString("id"),o.getString("buyer"),o.optString("phone",""),o.getString("product"),o.getDouble("qty"),o.getString("unit"),o.getLong("unitPrice"),o.optLong("paid",0),o.optString("notes",""),o.getLong("time"),o.optString("status","ثبت‌شده")))}}catch(_:Exception){}}}
     fun persist(){
-        val p=JSONArray();products.forEach{p.put(JSONObject().put("id",it.id).put("name",it.name).put("price",it.price).put("cost",it.cost).put("boxPrice",it.boxPrice).put("boxCost",it.boxCost).put("imageUri",it.imageUri))}
+        val p=JSONArray();products.forEach{p.put(JSONObject().put("id",it.id).put("name",it.name).put("price",it.price).put("cost",it.cost).put("boxPrice",it.boxPrice).put("boxCost",it.boxCost).put("itemPrice",it.itemPrice).put("itemCost",it.itemCost).put("imageUri",it.imageUri))}
         val s=JSONArray();sales.forEach{s.put(JSONObject().put("name",it.name).put("qty",it.qty).put("price",it.price).put("cost",it.cost).put("unit",it.unit).put("time",it.time))}
         val e=JSONArray();expenses.forEach{e.put(JSONObject().put("title",it.title).put("amount",it.amount).put("time",it.time))}
         val o=JSONArray();orders.forEach{o.put(JSONObject().put("id",it.id).put("buyer",it.buyer).put("phone",it.phone).put("product",it.product).put("qty",it.qty).put("unit",it.unit).put("unitPrice",it.unitPrice).put("paid",it.paid).put("notes",it.notes).put("time",it.time).put("status",it.status))}
@@ -80,9 +80,12 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         prefs.edit().putString("p",p.toString()).putString("s",s.toString()).putString("e",e.toString()).putString("o",o.toString()).apply()
     }
     var tab by remember{mutableIntStateOf(0)}
+    var settingsOpen by remember{mutableStateOf(false)}
+    var selectedTheme by remember{mutableStateOf(prefs.getString("theme","سبز کلاسیک") ?: "سبز کلاسیک")}
+    val themes=listOf("سبز کلاسیک","آبی اقیانوسی","بنفش","تیره","نارنجی")
     var dialog by remember{mutableIntStateOf(0)}
     var name by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var cost by remember{mutableStateOf("")}
-    var boxPrice by remember{mutableStateOf("")};var boxCost by remember{mutableStateOf("")};var photoUri by remember{mutableStateOf("")}
+    var boxPrice by remember{mutableStateOf("")};var boxCost by remember{mutableStateOf("")};var itemPrice by remember{mutableStateOf("")};var itemCost by remember{mutableStateOf("")};var photoUri by remember{mutableStateOf("")}
     var qty by remember{mutableStateOf("1")};var saleUnit by remember{mutableStateOf("کیلو")}
     var title by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")}
     var selected by remember{mutableStateOf<Product?>(null)}
@@ -101,13 +104,13 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         if(uri!=null){try{activity.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};photoUri=uri.toString()}
     }
     val backupLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->
-        if(uri!=null){try{val backup=JSONObject().put("format","kharma-backup-v1");val p=JSONArray();products.forEach{p.put(JSONObject().put("id",it.id).put("name",it.name).put("price",it.price).put("cost",it.cost).put("boxPrice",it.boxPrice).put("boxCost",it.boxCost).put("imageUri",it.imageUri))};val s=JSONArray();sales.forEach{s.put(JSONObject().put("name",it.name).put("qty",it.qty).put("price",it.price).put("cost",it.cost).put("unit",it.unit).put("time",it.time))};val e=JSONArray();expenses.forEach{e.put(JSONObject().put("title",it.title).put("amount",it.amount).put("time",it.time))};val o=JSONArray();orders.forEach{o.put(JSONObject().put("id",it.id).put("buyer",it.buyer).put("phone",it.phone).put("product",it.product).put("qty",it.qty).put("unit",it.unit).put("unitPrice",it.unitPrice).put("paid",it.paid).put("notes",it.notes).put("time",it.time).put("status",it.status))};backup.put("products",p).put("sales",s).put("expenses",e).put("orders",o);activity.contentResolver.openOutputStream(uri)?.use{it.write(backup.toString().toByteArray(Charsets.UTF_8))}}catch(_:Exception){}}
+        if(uri!=null){try{val backup=JSONObject().put("format","kharma-backup-v1");val p=JSONArray();products.forEach{p.put(JSONObject().put("id",it.id).put("name",it.name).put("price",it.price).put("cost",it.cost).put("boxPrice",it.boxPrice).put("boxCost",it.boxCost).put("itemPrice",it.itemPrice).put("itemCost",it.itemCost).put("imageUri",it.imageUri))};val s=JSONArray();sales.forEach{s.put(JSONObject().put("name",it.name).put("qty",it.qty).put("price",it.price).put("cost",it.cost).put("unit",it.unit).put("time",it.time))};val e=JSONArray();expenses.forEach{e.put(JSONObject().put("title",it.title).put("amount",it.amount).put("time",it.time))};val o=JSONArray();orders.forEach{o.put(JSONObject().put("id",it.id).put("buyer",it.buyer).put("phone",it.phone).put("product",it.product).put("qty",it.qty).put("unit",it.unit).put("unitPrice",it.unitPrice).put("paid",it.paid).put("notes",it.notes).put("time",it.time).put("status",it.status))};backup.put("products",p).put("sales",s).put("expenses",e).put("orders",o);activity.contentResolver.openOutputStream(uri)?.use{it.write(backup.toString().toByteArray(Charsets.UTF_8))}}catch(_:Exception){}}
     }
     val restoreLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
-        if(uri!=null){try{val raw=activity.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:throw IllegalStateException("empty");val backup=JSONObject(raw);require(backup.optString("format")=="kharma-backup-v1");products.clear();sales.clear();expenses.clear();orders.clear();val p=backup.getJSONArray("products");for(i in 0 until p.length()){val x=p.getJSONObject(i);products.add(Product(x.getString("id"),x.getString("name"),x.getLong("price"),x.getLong("cost"),x.optLong("boxPrice",0),x.optLong("boxCost",0),x.optString("imageUri","")))};val s=backup.getJSONArray("sales");for(i in 0 until s.length()){val x=s.getJSONObject(i);sales.add(Sale(x.getString("name"),x.getDouble("qty"),x.getLong("price"),x.getLong("cost"),x.optString("unit","کیلو"),x.optLong("time",System.currentTimeMillis())))};val e=backup.getJSONArray("expenses");for(i in 0 until e.length()){val x=e.getJSONObject(i);expenses.add(Expense(x.getString("title"),x.getLong("amount"),x.optLong("time",System.currentTimeMillis())))};val o=backup.getJSONArray("orders");for(i in 0 until o.length()){val x=o.getJSONObject(i);orders.add(BuyerOrder(x.getString("id"),x.getString("buyer"),x.optString("phone",""),x.getString("product"),x.getDouble("qty"),x.getString("unit"),x.getLong("unitPrice"),x.optLong("paid",0),x.optString("notes",""),x.optLong("time",System.currentTimeMillis()),x.optString("status","ثبت‌شده")))};persist()}catch(_:Exception){}}
+        if(uri!=null){try{val raw=activity.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:throw IllegalStateException("empty");val backup=JSONObject(raw);require(backup.optString("format")=="kharma-backup-v1");products.clear();sales.clear();expenses.clear();orders.clear();val p=backup.getJSONArray("products");for(i in 0 until p.length()){val x=p.getJSONObject(i);products.add(Product(x.getString("id"),x.getString("name"),x.getLong("price"),x.getLong("cost"),x.optLong("boxPrice",0),x.optLong("boxCost",0),x.optLong("itemPrice",0),x.optLong("itemCost",0),x.optString("imageUri","")))};val s=backup.getJSONArray("sales");for(i in 0 until s.length()){val x=s.getJSONObject(i);sales.add(Sale(x.getString("name"),x.getDouble("qty"),x.getLong("price"),x.getLong("cost"),x.optString("unit","کیلو"),x.optLong("time",System.currentTimeMillis())))};val e=backup.getJSONArray("expenses");for(i in 0 until e.length()){val x=e.getJSONObject(i);expenses.add(Expense(x.getString("title"),x.getLong("amount"),x.optLong("time",System.currentTimeMillis())))};val o=backup.getJSONArray("orders");for(i in 0 until o.length()){val x=o.getJSONObject(i);orders.add(BuyerOrder(x.getString("id"),x.getString("buyer"),x.optString("phone",""),x.getString("product"),x.getDouble("qty"),x.getString("unit"),x.getLong("unitPrice"),x.optLong("paid",0),x.optString("notes",""),x.optLong("time",System.currentTimeMillis()),x.optString("status","ثبت‌شده")))};persist()}catch(_:Exception){}}
     }
-    fun newProduct(){selected=null;name="";price="";cost="";boxPrice="";boxCost="";photoUri="";dialog=1}
-    fun editProduct(p:Product){selected=p;name=p.name;price=p.price.toString();cost=p.cost.toString();boxPrice=if(p.boxPrice>0)p.boxPrice.toString() else "";boxCost=if(p.boxCost>0)p.boxCost.toString() else "";photoUri=p.imageUri;dialog=4}
+    fun newProduct(){selected=null;name="";price="";cost="";boxPrice="";boxCost="";itemPrice="";itemCost="";photoUri="";dialog=1}
+    fun editProduct(p:Product){selected=p;name=p.name;price=p.price.toString();cost=p.cost.toString();boxPrice=if(p.boxPrice>0)p.boxPrice.toString() else "";boxCost=if(p.boxCost>0)p.boxCost.toString() else "";itemPrice=if(p.itemPrice>0)p.itemPrice.toString() else "";itemCost=if(p.itemCost>0)p.itemCost.toString() else "";photoUri=p.imageUri;dialog=4}
     val revenue=sales.sumOf{it.total}
     val profit=sales.sumOf{it.profit}-expenses.sumOf{it.amount}
     val dayStart=remember { java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0) }.timeInMillis }
@@ -118,9 +121,11 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     val totalCustomerDebt=orders.sumOf { it.debt }
     val bestSeller=todaySales.groupBy { it.name }.maxByOrNull { it.value.sumOf { sale -> sale.total } }
 
-    MaterialTheme(colorScheme=lightColorScheme(primary=green,background=cream,surface=Color.White)){
-        Scaffold(containerColor=cream,topBar={
-            CenterAlignedTopAppBar(title={Text("خرما",fontWeight=FontWeight.Bold,color=green)},navigationIcon={Icon(Icons.Default.Spa,null,tint=green)})
+    val themePrimary=when(selectedTheme){"آبی اقیانوسی"->Color(0xFF1769AA);"بنفش"->Color(0xFF7040A0);"تیره"->Color(0xFF90CAF9);"نارنجی"->Color(0xFFE07824);else->green}
+    val themeBackground=if(selectedTheme=="تیره")Color(0xFF171A1D) else when(selectedTheme){"آبی اقیانوسی"->Color(0xFFF1F7FC);"بنفش"->Color(0xFFF7F2FA);"نارنجی"->Color(0xFFFFF6ED);else->cream}
+    MaterialTheme(colorScheme=if(selectedTheme=="تیره")darkColorScheme(primary=themePrimary,background=themeBackground,surface=Color(0xFF24282D)) else lightColorScheme(primary=themePrimary,background=themeBackground,surface=Color.White)){
+        Scaffold(containerColor=themeBackground,topBar={
+            CenterAlignedTopAppBar(title={Text("خرما",fontWeight=FontWeight.Bold,color=themePrimary)},navigationIcon={Icon(Icons.Default.Spa,null,tint=themePrimary)},actions={IconButton(onClick={settingsOpen=true}){Icon(Icons.Default.Settings,"تنظیمات",tint=themePrimary)}})
         },bottomBar={
             NavigationBar(containerColor=Color.White){
                 listOf("خانه","محصولات","فروش","سفارش","هزینه","گزارش").forEachIndexed{i,label->
@@ -128,10 +133,10 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }){pad->
-            Column(Modifier.fillMaxSize().padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier)){
+            Column(Modifier.fillMaxSize().background(themeBackground).padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier)){
                 when(tab){
                     0->{
-                        Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("خلاصه کسب‌وکار",color=Color.Gray)
+                        Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold,color=themePrimary);Text("خلاصه کسب‌وکار",color=Color.Gray)
                         Spacer(Modifier.height(16.dp))
                         Text("عملکرد امروز",fontWeight=FontWeight.Bold,color=green)
                         Metric("فروش امروز",todayRevenue)
@@ -169,7 +174,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                                         if(p.imageUri.isNotBlank())AsyncImage(model=p.imageUri,contentDescription=p.name,modifier=Modifier.size(76.dp))
                                         else Icon(Icons.Default.Image,null,tint=green,modifier=Modifier.size(56.dp))
                                         Spacer(Modifier.width(10.dp))
-                                        Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text("کیلویی: ${p.price.fa()} تومان",fontSize=12.sp,color=Color.Gray);if(p.boxPrice>0)Text("جعبه‌ای: ${p.boxPrice.fa()} تومان",fontSize=12.sp,color=Color.Gray)}
+                                        Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text("کیلویی: ${p.price.fa()} تومان",fontSize=12.sp,color=Color.Gray);if(p.boxPrice>0)Text("جعبه‌ای: ${p.boxPrice.fa()} تومان",fontSize=12.sp,color=Color.Gray);if(p.itemPrice>0)Text("هر عدد: ${p.itemPrice.fa()} تومان",fontSize=12.sp,color=Color.Gray)}
                                         IconButton(onClick={editProduct(p)}){Icon(Icons.Default.Edit,"ویرایش",tint=green)}
                                         IconButton(onClick={selected=p;dialog=5}){Icon(Icons.Default.Delete,"حذف",tint=Color.Red)}
                                     }
@@ -259,6 +264,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }
+        if(settingsOpen)AlertDialog(onDismissRequest={settingsOpen=false},title={Text("تنظیمات ظاهری")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("انتخاب تم برنامه");themes.forEach{theme->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=selectedTheme==theme,onClick={selectedTheme=theme;prefs.edit().putString("theme",theme).apply()});Text(theme)}}}},confirmButton={TextButton(onClick={settingsOpen=false}){Text("بستن")}})
         if(dialog!=0)AlertDialog(
             onDismissRequest={dialog=0},
             title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";9->"ثبت سفارش خریدار";10->"ثبت پرداخت مشتری";11->"ویرایش سفارش";12->"حذف سفارش";else->"حذف محصول"})},
@@ -272,15 +278,18 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         Field("قیمت خرید هر کیلو (تومان)",cost,KeyboardType.Number){cost=it}
                         Field("قیمت فروش هر جعبه (تومان)",boxPrice,KeyboardType.Number){boxPrice=it}
                         Field("قیمت خرید هر جعبه (تومان)",boxCost,KeyboardType.Number){boxCost=it}
+                        Field("قیمت فروش هر عدد (تومان)",itemPrice,KeyboardType.Number){itemPrice=it}
+                        Field("قیمت خرید هر عدد (تومان)",itemCost,KeyboardType.Number){itemCost=it}
                     }
                     2->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Text(selected?.name.orEmpty(),fontWeight=FontWeight.Bold)
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             FilterChip(selected=saleUnit=="کیلو",onClick={saleUnit="کیلو"},label={Text("کیلویی")})
                             FilterChip(selected=saleUnit=="جعبه",onClick={saleUnit="جعبه"},label={Text("جعبه‌ای")})
+                            FilterChip(selected=saleUnit=="عدد",onClick={saleUnit="عدد"},label={Text("عددی")})
                         }
                         Field("تعداد ${saleUnit}",qty,KeyboardType.Decimal){qty=it}
-                        selected?.let{val v=if(saleUnit=="کیلو")it.price else it.boxPrice;Text("قیمت هر ${saleUnit}: ${v.fa()} تومان",color=green);if(saleUnit=="جعبه"&&v<=0)Text("قیمت جعبه را در ویرایش محصول وارد کن.",color=Color.Red,fontSize=12.sp)}
+                        selected?.let{val v=when(saleUnit){"کیلو"->it.price;"جعبه"->it.boxPrice;else->it.itemPrice};Text("قیمت هر ${saleUnit}: ${v.fa()} تومان",color=green);if(saleUnit=="جعبه"&&v<=0)Text("قیمت جعبه را در ویرایش محصول وارد کن.",color=Color.Red,fontSize=12.sp)}
                     }
                     3->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Field("عنوان هزینه",title){title=it};Field("مبلغ (تومان)",amount,KeyboardType.Number){amount=it}}
                     9->Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -306,9 +315,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
             confirmButton={TextButton(onClick={
                 when(dialog){
                     1,4->{
-                        val a=price.toLongOrNull();val b=cost.toLongOrNull();val bp=boxPrice.toLongOrNull()?:0L;val bc=boxCost.toLongOrNull()?:0L
-                        if(name.isNotBlank()&&a!=null&&b!=null&&bp>=0&&bc>=0){
-                            val old=selected;val item=Product(old?.id?:UUID.randomUUID().toString(),name.trim(),a,b,bp,bc,photoUri)
+                        val a=price.toLongOrNull();val b=cost.toLongOrNull();val bp=boxPrice.toLongOrNull()?:0L;val bc=boxCost.toLongOrNull()?:0L;val ip=itemPrice.toLongOrNull()?:0L;val ic=itemCost.toLongOrNull()?:0L
+                        if(name.isNotBlank()&&a!=null&&b!=null&&bp>=0&&bc>=0&&ip>=0&&ic>=0){
+                            val old=selected;val item=Product(old?.id?:UUID.randomUUID().toString(),name.trim(),a,b,bp,bc,ip,ic,photoUri)
                             if(old==null)products.add(item) else {val index=products.indexOfFirst{it.id==old.id};if(index>=0)products[index]=item}
                             persist();dialog=0
                         }
@@ -316,13 +325,13 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     2->{
                         val q=qty.replace(',','.').toDoubleOrNull();val p=selected
                         if(q!=null&&q>0&&p!=null){
-                            val unitPrice=if(saleUnit=="کیلو")p.price else p.boxPrice
-                            val unitCost=if(saleUnit=="کیلو")p.cost else p.boxCost
+                            val unitPrice=when(saleUnit){"کیلو"->p.price;"جعبه"->p.boxPrice;else->p.itemPrice}
+                            val unitCost=when(saleUnit){"کیلو"->p.cost;"جعبه"->p.boxCost;else->p.itemCost}
                             if(unitPrice>0){sales.add(0,Sale(p.name,q,unitPrice,unitCost,saleUnit));persist();dialog=0}
                         }
                     }
                     3->{val a=amount.toLongOrNull();if(title.isNotBlank()&&a!=null&&a>0){expenses.add(0,Expense(title,a));persist();dialog=0}}
-                    9->{val p=orderProduct;val q=orderQty.replace(',','.').toDoubleOrNull();val dep=orderDeposit.toLongOrNull();val unitPrice=if(orderUnit=="کیلو")p?.price?:0L else p?.boxPrice?:0L
+                    9->{val p=orderProduct;val q=orderQty.replace(',','.').toDoubleOrNull();val dep=orderDeposit.toLongOrNull();val unitPrice=if(orderUnit=="کیلو")p?.price?:0L else if(orderUnit=="جعبه")p?.boxPrice?:0L else p?.itemPrice?:0L
                         if(buyerName.isNotBlank()&&p!=null&&q!=null&&q>0&&dep!=null&&dep>=0&&unitPrice>0&&dep<=(q*unitPrice).toLong()){orders.add(0,BuyerOrder(buyer=buyerName.trim(),phone=buyerPhone.trim(),product=p.name,qty=q,unit=orderUnit,unitPrice=unitPrice,paid=dep,notes=orderNotes.trim()));persist();dialog=0}
                     }
                     10->{val old=paymentOrder;val a=paymentAmount.toLongOrNull();if(old!=null&&a!=null&&a>0&&a<=old.debt){val i=orders.indexOfFirst{it.id==old.id};if(i>=0)orders[i]=old.copy(paid=old.paid+a);persist();dialog=0}}
