@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>پیشرفت زنده برنامه خرما</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f8fafc;font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+main{max-width:760px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:23px;margin:12px 0 4px}.muted{color:#9ca3af;font-size:13px}.pill{border:1px solid #166534;color:#86efac;border-radius:30px;padding:3px 11px;font-size:12px}
+.panel{background:#111c2f;border:1px solid #263449;border-radius:18px;padding:18px;margin:16px 0}
+.big{font-size:42px;font-weight:800;color:#86efac}.track{height:12px;background:#263449;border-radius:20px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:20px;transition:width .5s}
+.item{margin:15px 0}.line{display:flex;justify-content:space-between;gap:10px;font-size:14px}.line b{font-variant-numeric:tabular-nums}
+.state{font-size:12px;color:#9ca3af}.build{display:flex;justify-content:space-between;gap:10px;align-items:center}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#64748b;margin-left:7px}.ok{background:#22c55e}.bad{background:#ef4444}.runlink{color:#93c5fd;text-decoration:none}
+footer{color:#64748b;text-align:center;font-size:12px;margin-top:22px}
+</style></head>
+<body><main>
+<div class="top"><div class="pill">● به‌روزرسانی خودکار</div><div class="muted" id="clock">در حال اتصال…</div></div>
+<h1>پیشرفت زنده برنامه خرما</h1><div class="muted">درصدها با انتشار تغییرات واقعی پروژه به‌روزرسانی می‌شوند.</div>
+<section class="panel"><div class="muted">پیشرفت کل پروژه</div><div class="big" id="overall">—٪</div><div class="track"><div class="fill" id="overallbar" style="width:0%"></div></div><div class="muted" id="updated" style="margin-top:9px">در حال دریافت آخرین وضعیت…</div></section>
+<section class="panel"><h3>وضعیت بخش‌ها</h3><div id="features"></div></section>
+<section class="panel"><h3>وضعیت ساخت برنامه در GitHub</h3><div class="build"><div id="buildstatus">در حال بررسی…</div><a class="runlink" id="runlink" target="_blank" rel="noopener">مشاهده ساخت</a></div><div class="muted" id="buildmeta"></div></section>
+<footer>این صفحه هر ۲۰ ثانیه وضعیت ساخت را بررسی می‌کند. درصد قابلیت‌ها با ثبت پیشرفت واقعی در مخزن تغییر می‌کند.</footer>
+</main>
+<script>
+const owner='mahanshahrokhiyan92ll-glitch',repo='Kharma',branch='feature/upgrade-foundation';
+const $=id=>document.getElementById(id);
+function draw(d){
+ $('overall').textContent=d.overall+'٪';$('overallbar').style.width=d.overall+'%';
+ $('updated').textContent='آخرین ثبت پیشرفت: '+d.updated;
+ $('features').innerHTML=d.features.map(f=>'<div class="item"><div class="line"><span>'+f.name+'</span><b>'+f.percent+'٪</b></div><div class="track"><div class="fill" style="width:'+f.percent+'%"></div></div><div class="state">'+f.status+'</div></div>').join('');
+}
+async function refresh(){
+ $('clock').textContent='بررسی '+new Date().toLocaleTimeString('fa-IR');
+ try{
+  const p=await fetch('progress.json?t='+Date.now(),{cache:'no-store'});if(!p.ok)throw Error('progress');draw(await p.json());
+  const r=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/actions/runs?branch='+encodeURIComponent(branch)+'&per_page=1',{cache:'no-store'});
+  if(!r.ok)throw Error('GitHub API');const j=await r.json(),x=j.workflow_runs?.[0];
+  if(x){const done=x.status==='completed',good=x.conclusion==='success';$('buildstatus').innerHTML='<span class="dot '+(done?(good?'ok':'bad'):'')+'"></span>'+(done?(good?'ساخت APK موفق':'ساخت ناموفق'): 'ساخت در حال اجرا');
+  $('runlink').href=x.html_url;$('buildmeta').textContent='آخرین تغییر: '+x.display_title+' · '+new Date(x.updated_at).toLocaleString('fa-IR');}
+ }catch(e){$('buildstatus').textContent='وضعیت آنلاین موقتاً در دسترس نیست';}
+}
+refresh();setInterval(refresh,20000);
+</script></body></html>
