@@ -128,7 +128,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }){pad->
-            Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)){
+            Column(Modifier.fillMaxSize().padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier)){
                 when(tab){
                     0->{
                         Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("خلاصه کسب‌وکار",color=Color.Gray)
@@ -243,9 +243,9 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         Text("سود خالص = فروش − بهای خرید کالا − هزینه‌ها",color=Color.Gray,fontSize=12.sp)
                         Spacer(Modifier.height(10.dp))
                         Text("سوابق فروش و هزینه",fontWeight=FontWeight.Bold)
-                        LazyColumn(Modifier.weight(1f,fill=false)){
-                            items(sales){sale->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${sale.name} • ${sale.total.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingSale=sale;editQty=sale.qty.toString();editPrice=sale.price.toString();editCost=sale.cost.toString();dialog=6}){Icon(Icons.Default.Edit,"ویرایش")}}}
-                            items(expenses){expense->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${expense.title} • ${expense.amount.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingExpense=expense;editTitle=expense.title;editAmount=expense.amount.toString();dialog=7}){Icon(Icons.Default.Edit,"ویرایش")}}}
+                        Column {
+                            sales.forEach { sale -> Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${sale.name} • ${sale.total.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingSale=sale;editQty=sale.qty.toString();editPrice=sale.price.toString();editCost=sale.cost.toString();dialog=6}){Icon(Icons.Default.Edit,"ویرایش")}} }
+                            expenses.forEach { expense -> Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${expense.title} • ${expense.amount.fa()} تومان",Modifier.weight(1f),fontSize=12.sp);IconButton(onClick={editingExpense=expense;editTitle=expense.title;editAmount=expense.amount.toString();dialog=7}){Icon(Icons.Default.Edit,"ویرایش")}} }
                         }
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                             OutlinedButton(onClick={backupLauncher.launch("kharma-backup.json")},modifier=Modifier.weight(1f)){Text("تهیه نسخه پشتیبان")}
