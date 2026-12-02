@@ -164,7 +164,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                                 Text("${e.title} • ${e.amount.fa()} تومان",Modifier.weight(1f))
                                 IconButton(onClick={editingExpense=e;editTitle=e.title;editAmount=e.amount.toString();dialog=7}){Icon(Icons.Default.Edit,"ویرایش")}
                             }
-                        }}}
+                        }}
                     }
                     4->{
                         Text("گزارش مالی",fontSize=22.sp,fontWeight=FontWeight.Bold);Metric("کل فروش",revenue)
