@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
@@ -87,6 +89,11 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var tab by remember{mutableIntStateOf(0)}
     var settingsOpen by remember{mutableStateOf(false)}
     var snakeOpen by remember{mutableStateOf(false)}
+    var secretOpen by remember{mutableStateOf(false)}
+    var secretUnlocked by remember{mutableStateOf(false)}
+    var secretPassword by remember{mutableStateOf("")}
+    var secretError by remember{mutableStateOf("")}
+    var secretMessage by remember{mutableStateOf("")}
     var selectedTheme by remember{mutableStateOf(prefs.getString("theme","سبز کلاسیک") ?: "سبز کلاسیک")}
     val themes=listOf("سبز کلاسیک","آبی اقیانوسی","بنفش","تیره","نارنجی")
     var dialog by remember{mutableIntStateOf(0)}
@@ -139,7 +146,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }){pad->
-            Column(Modifier.fillMaxSize().background(themeBackground).padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier)){
+            Column(Modifier.fillMaxSize().background(themeBackground).padding(pad).padding(16.dp).then(if(tab==0||tab==5) Modifier.verticalScroll(rememberScrollState()) else Modifier).pointerInput(tab){var swipe=0f;detectVerticalDragGestures(onVerticalDrag={_,amount->swipe+=amount},onDragEnd={if(tab==0&&swipe < -90f){secretOpen=true;secretUnlocked=false;secretPassword="";secretError="";secretMessage=""};swipe=0f},onDragCancel={swipe=0f})}){
                 when(tab){
                     0->{
                         Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold,color=themePrimary);Text("خلاصه کسب‌وکار",color=Color.Gray)
@@ -272,6 +279,19 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         }
         if(settingsOpen)AlertDialog(onDismissRequest={settingsOpen=false},title={Text("تنظیمات")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("انتخاب تم برنامه");themes.forEach{theme->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=selectedTheme==theme,onClick={selectedTheme=theme;prefs.edit().putString("theme",theme).apply()});Text(theme)}};Divider();OutlinedButton(onClick={settingsOpen=false;snakeOpen=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.SportsEsports,null);Spacer(Modifier.width(8.dp));Text("بازی مار")}}},confirmButton={TextButton(onClick={settingsOpen=false}){Text("بستن")}})
         if(snakeOpen)AlertDialog(onDismissRequest={snakeOpen=false},title={Text("بازی مار 🐍")},text={SnakeGame()},confirmButton={TextButton(onClick={snakeOpen=false}){Text("بستن بازی")}})
+        if(secretOpen)AlertDialog(onDismissRequest={secretOpen=false},title={Text(if(secretUnlocked)"🌴 باغ مخفی خرما" else "🔐 یک جای مخفی پیدا کردی!")},text={
+            if(!secretUnlocked) Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text("برای ورود رمز چهاررقمی را وارد کن.")
+                OutlinedTextField(value=secretPassword,onValueChange={secretPassword=it.filter{ch->ch.isDigit()||ch in '۰'..'۹'}.take(4)},label={Text("رمز ورود")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+                if(secretError.isNotBlank())Text(secretError,color=Color.Red)
+            }else Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text("روی هر خرما بزن تا سورپرایزش را ببینی! 😄")
+                listOf("🌟 خرمای طلایی" to "🎉 تبریک! تو خرمای طلایی را پیدا کردی؛ امروز رئیس باغی!","😜 خرمای شیطون" to "😂 می‌دونی چرا خرما هیچ‌وقت گم نمی‌شه؟ چون همیشه هسته‌ی ماجراست!","🧠 خرمای دانا" to "💡 راز موفقیت: هر روز یک قدم کوچک، آخرش یک باغ بزرگ می‌سازه.","✨ خرمای جادویی" to "🌈 تو فوق‌العاده‌ای! این یک جایزه‌ی انرژی مثبت مخصوص توئه.","🎮 خرمای بازیگوش" to "🐍 بازی مار شروع شد! رکورد بزن.").forEachIndexed{index,item->
+                    OutlinedButton(onClick={secretMessage=item.second;if(index==4){secretOpen=false;snakeOpen=true}},modifier=Modifier.fillMaxWidth()) { Text(item.first) }
+                }
+                if(secretMessage.isNotBlank())Text(secretMessage,fontWeight=FontWeight.Bold,color=green)
+            }
+        },confirmButton={if(!secretUnlocked)Button(onClick={if(secretPassword=="۱۳۹۲"||secretPassword=="1392"){secretUnlocked=true;secretError=""}else{secretError="رمز اشتباهه! دوباره امتحان کن."}}){Text("ورود") }else TextButton(onClick={secretOpen=false}){Text("بستن")}})
         if(dialog!=0)AlertDialog(
             onDismissRequest={dialog=0},
             title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";9->"ثبت سفارش خریدار";10->"ثبت پرداخت مشتری";11->"ویرایش سفارش";12->"حذف سفارش";else->"حذف محصول"})},
