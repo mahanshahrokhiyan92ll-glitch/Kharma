@@ -24,7 +24,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        # GitHub Pages must be enabled once in repository Settings > Pages.
+        with:
+          enablement: true
       - name: Upload progress dashboard
         uses: actions/upload-pages-artifact@v3
         with:
