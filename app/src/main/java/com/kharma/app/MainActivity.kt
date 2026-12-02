@@ -9,6 +9,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +86,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     }
     var tab by remember{mutableIntStateOf(0)}
     var settingsOpen by remember{mutableStateOf(false)}
+    var snakeOpen by remember{mutableStateOf(false)}
     var selectedTheme by remember{mutableStateOf(prefs.getString("theme","سبز کلاسیک") ?: "سبز کلاسیک")}
     val themes=listOf("سبز کلاسیک","آبی اقیانوسی","بنفش","تیره","نارنجی")
     var dialog by remember{mutableIntStateOf(0)}
@@ -150,7 +155,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         Text("پرفروش امروز: ${bestSeller?.key ?: "هنوز فروشی ثبت نشده"}",color=green,fontWeight=FontWeight.SemiBold)
                         Spacer(Modifier.height(14.dp))
                         Text("خلاصه کل کسب‌وکار",fontWeight=FontWeight.Bold)
-                        Metric("مجموع فروش",revenue);Metric("سود خالص کل",profit);Metric("تعداد محصولات",products.size.toLong());Metric("تعداد فروش‌ها",sales.size.toLong())
+                        Metric("مجموع فروش",revenue);Metric("سود خالص کل",profit);Metric("تعداد محصولات",products.size.toLong(),"عدد");Metric("تعداد فروش‌ها",sales.size.toLong(),"مورد")
                         Spacer(Modifier.height(14.dp))
                         Text("فروش‌های اخیر",fontWeight=FontWeight.Bold)
                         sales.take(5).forEach { sale ->
@@ -265,7 +270,8 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 }
             }
         }
-        if(settingsOpen)AlertDialog(onDismissRequest={settingsOpen=false},title={Text("تنظیمات ظاهری")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("انتخاب تم برنامه");themes.forEach{theme->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=selectedTheme==theme,onClick={selectedTheme=theme;prefs.edit().putString("theme",theme).apply()});Text(theme)}}}},confirmButton={TextButton(onClick={settingsOpen=false}){Text("بستن")}})
+        if(settingsOpen)AlertDialog(onDismissRequest={settingsOpen=false},title={Text("تنظیمات")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("انتخاب تم برنامه");themes.forEach{theme->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=selectedTheme==theme,onClick={selectedTheme=theme;prefs.edit().putString("theme",theme).apply()});Text(theme)}};Divider();OutlinedButton(onClick={settingsOpen=false;snakeOpen=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.SportsEsports,null);Spacer(Modifier.width(8.dp));Text("بازی مار")}}},confirmButton={TextButton(onClick={settingsOpen=false}){Text("بستن")}})
+        if(snakeOpen)AlertDialog(onDismissRequest={snakeOpen=false},title={Text("بازی مار 🐍")},text={SnakeGame()},confirmButton={TextButton(onClick={snakeOpen=false}){Text("بستن بازی")}})
         if(dialog!=0)AlertDialog(
             onDismissRequest={dialog=0},
             title={Text(when(dialog){1->"افزودن محصول";2->"ثبت فروش";3->"ثبت هزینه";4->"ویرایش محصول";6->"ویرایش فروش";7->"ویرایش هزینه";8->"تأیید ریست";9->"ثبت سفارش خریدار";10->"ثبت پرداخت مشتری";11->"ویرایش سفارش";12->"حذف سفارش";else->"حذف محصول"})},
@@ -348,11 +354,75 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
         )
     }
 }
-@Composable private fun Metric(label:String,value:Long){
+@Composable private fun Metric(label:String,value:Long,unit:String="تومان"){
     Card(Modifier.fillMaxWidth().padding(vertical=5.dp),shape=RoundedCornerShape(16.dp)){
-        Column(Modifier.padding(16.dp)){Text(label,color=Color.Gray);Text("${value.fa()} تومان",fontSize=22.sp,fontWeight=FontWeight.Bold,color=green)}
+        Column(Modifier.padding(16.dp)){Text(label,color=Color.Gray);Text("${value.fa()} $unit",fontSize=22.sp,fontWeight=FontWeight.Bold,color=green)}
     }
 }
 @Composable private fun Field(label:String,value:String,keyboardType:KeyboardType=KeyboardType.Text,onChange:(String)->Unit){
     OutlinedTextField(value,onValueChange=onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=keyboardType))
+}
+
+
+@Composable private fun SnakeGame(){
+    val cols=12
+    val rows=16
+    var snake by remember { mutableStateOf(listOf(5 to 8,4 to 8,3 to 8)) }
+    var food by remember { mutableStateOf(8 to 8) }
+    var direction by remember { mutableStateOf(1 to 0) }
+    var running by remember { mutableStateOf(true) }
+    var gameOver by remember { mutableStateOf(false) }
+    var score by remember { mutableIntStateOf(0) }
+    fun restart(){
+        snake=listOf(5 to 8,4 to 8,3 to 8)
+        food=8 to 8
+        direction=1 to 0
+        score=0
+        gameOver=false
+        running=true
+    }
+    LaunchedEffect(running,direction,gameOver){
+        while(running&&!gameOver){
+            delay(300)
+            val head=snake.first()
+            val next=(head.first+direction.first) to (head.second+direction.second)
+            val eating=next==food
+            val body=if(eating)snake else snake.dropLast(1)
+            if(next.first !in 0 until cols || next.second !in 0 until rows || next in body){
+                gameOver=true
+                running=false
+            }else{
+                snake=if(eating)listOf(next)+snake else listOf(next)+snake.dropLast(1)
+                if(eating){
+                    score+=1
+                    var candidate:Int
+                    do { candidate=(0 until cols*rows).random() } while ((candidate%cols to candidate/cols) in snake)
+                    food=(candidate%cols) to (candidate/cols)
+                }
+            }
+        }
+    }
+    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Text("امتیاز: $score",fontWeight=FontWeight.Bold,color=green)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().aspectRatio(0.75f).background(Color(0xFF101820))){
+            val cw=size.width/cols
+            val ch=size.height/rows
+            for((x,y) in snake){
+                drawRect(Color(0xFF55C878),topLeft=Offset(x*cw+1,y*ch+1),size=Size(cw-2,ch-2))
+            }
+            drawRect(Color(0xFFFF5252),topLeft=Offset(food.first*cw+1,food.second*ch+1),size=Size(cw-2,ch-2))
+        }
+        if(gameOver)Text("باختی! دوباره امتحان کن.",color=Color.Red,fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            IconButton(onClick={if(direction.second!=1)direction=0 to -1}){Icon(Icons.Default.KeyboardArrowUp,"بالا")}
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(20.dp),verticalAlignment=Alignment.CenterVertically){
+            IconButton(onClick={if(direction.first!=1)direction=-1 to 0}){Icon(Icons.Default.KeyboardArrowLeft,"چپ")}
+            IconButton(onClick={if(direction.first!=-1)direction=1 to 0}){Icon(Icons.Default.KeyboardArrowRight,"راست")}
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            IconButton(onClick={if(direction.second!=-1)direction=0 to 1}){Icon(Icons.Default.KeyboardArrowDown,"پایین")}
+        }
+        Button(onClick={::restart},modifier=Modifier.fillMaxWidth()){Text("شروع دوباره")}
+    }
 }
