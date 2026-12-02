@@ -110,6 +110,13 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     fun editProduct(p:Product){selected=p;name=p.name;price=p.price.toString();cost=p.cost.toString();boxPrice=if(p.boxPrice>0)p.boxPrice.toString() else "";boxCost=if(p.boxCost>0)p.boxCost.toString() else "";photoUri=p.imageUri;dialog=4}
     val revenue=sales.sumOf{it.total}
     val profit=sales.sumOf{it.profit}-expenses.sumOf{it.amount}
+    val dayStart=remember { java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0) }.timeInMillis }
+    val todaySales=sales.filter { it.time>=dayStart }
+    val todayExpenses=expenses.filter { it.time>=dayStart }
+    val todayRevenue=todaySales.sumOf { it.total }
+    val todayProfit=todaySales.sumOf { it.profit }-todayExpenses.sumOf { it.amount }
+    val totalCustomerDebt=orders.sumOf { it.debt }
+    val bestSeller=todaySales.groupBy { it.name }.maxByOrNull { it.value.sumOf { sale -> sale.total } }
 
     MaterialTheme(colorScheme=lightColorScheme(primary=green,background=cream,surface=Color.White)){
         Scaffold(containerColor=cream,topBar={
@@ -125,7 +132,19 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                 when(tab){
                     0->{
                         Text("خوش آمدی 🌴",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("خلاصه کسب‌وکار",color=Color.Gray)
-                        Spacer(Modifier.height(16.dp));Metric("مجموع فروش",revenue);Metric("سود خالص",profit);Metric("تعداد محصولات",products.size.toLong());Metric("تعداد فروش‌ها",sales.size.toLong())
+                        Spacer(Modifier.height(16.dp))
+                        Text("عملکرد امروز",fontWeight=FontWeight.Bold,color=green)
+                        Metric("فروش امروز",todayRevenue)
+                        Metric("سود امروز پس از هزینه‌ها",todayProfit)
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                            Card(Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("تعداد فروش امروز",fontSize=12.sp,color=Color.Gray);Text(todaySales.size.toString(),fontSize=21.sp,fontWeight=FontWeight.Bold)}}
+                            Card(Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text("سفارش‌های باز",fontSize=12.sp,color=Color.Gray);Text(orders.count{it.status!="تحویل‌شده"}.toString(),fontSize=21.sp,fontWeight=FontWeight.Bold)}}
+                        }
+                        Metric("بدهی کل مشتریان",totalCustomerDebt)
+                        Text("پرفروش امروز: ${bestSeller?.key ?: "هنوز فروشی ثبت نشده"}",color=green,fontWeight=FontWeight.SemiBold)
+                        Spacer(Modifier.height(14.dp))
+                        Text("خلاصه کل کسب‌وکار",fontWeight=FontWeight.Bold)
+                        Metric("مجموع فروش",revenue);Metric("سود خالص کل",profit);Metric("تعداد محصولات",products.size.toLong());Metric("تعداد فروش‌ها",sales.size.toLong())
                         Spacer(Modifier.height(14.dp))
                         Text("فروش‌های اخیر",fontWeight=FontWeight.Bold)
                         sales.take(5).forEach { sale ->
@@ -193,8 +212,19 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                                     }
                                 }}}
                             }
-                            Text("حساب مشتریان",fontWeight=FontWeight.Bold)
-                            orders.groupBy{it.buyer}.forEach{(customer,list)->Text("$customer • ${list.sumOf{it.total}.fa()} خرید • ${list.sumOf{it.debt}.fa()} تومان بدهی",fontSize=12.sp,modifier=Modifier.padding(vertical=3.dp))}
+                            Text("پرونده و دفتر بدهکاران",fontWeight=FontWeight.Bold)
+                            orders.groupBy{it.buyer}.forEach{(customer,list)->
+                                val debt=list.sumOf{it.debt}
+                                Card(Modifier.fillMaxWidth().padding(vertical=3.dp),shape=RoundedCornerShape(12.dp)){
+                                    Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                                        Row(verticalAlignment=Alignment.CenterVertically){Text(customer,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text(if(debt>0)"بدهکار" else "تسویه",color=if(debt>0)Color(0xFFB45309) else green,fontSize=12.sp)}
+                                        val phone=list.firstOrNull{it.phone.isNotBlank()}?.phone.orEmpty()
+                                        if(phone.isNotBlank())Text("تماس: $phone",fontSize=12.sp,color=Color.Gray)
+                                        Text("${list.size} سفارش • مجموع خرید ${list.sumOf{it.total}.fa()} تومان",fontSize=12.sp)
+                                        Text("مانده بدهی: ${debt.fa()} تومان",fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=if(debt>0)Color(0xFFB45309) else green)
+                                    }
+                                }
+                            }
                         }
                     }
                     4->{
