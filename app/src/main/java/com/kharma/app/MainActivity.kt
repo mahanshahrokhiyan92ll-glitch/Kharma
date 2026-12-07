@@ -153,7 +153,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         else if(sales.isEmpty())Text("هنوز سفارشی ثبت نشده است.")
                         else LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp)){
                             val groups=sales.groupBy{it.time to it.customer}.entries.sortedByDescending{it.key.first}
-                            items(groups,key{it.key.first.toString()+it.key.second}){entry->
+                            items(groups,key={it.key.first.toString()+it.key.second}){entry->
                                 Card(shape=RoundedCornerShape(16.dp)){
                                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                                         Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(entry.key.second.ifBlank{"مشتری بدون نام"},fontWeight=FontWeight.Bold,fontSize=16.sp);Text("سفارش • ${entry.value.size} قلم",fontSize=11.sp,color=Color.Gray)};Text("${entry.value.sumOf{it.total}.fa()} تومان",fontWeight=FontWeight.Bold,color=green)}
