@@ -154,7 +154,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                                     }
                                 }
                             }
-                            item{Text("فروش‌های اخیر",fontWeight=FontWeight.Bold);sales.take(30).forEach{Text("${it.name} • ${it.qty} ${it.unit} • ${it.total.fa()} تومان",Modifier.padding(6.dp))}}
+                            item{Text("فروش‌های اخیر",fontWeight=FontWeight.Bold);sales.forEach{Text("${it.name} • ${it.qty} ${it.unit} • ${it.total.fa()} تومان",Modifier.padding(6.dp))}}
                         }
                     }
                     3->{
