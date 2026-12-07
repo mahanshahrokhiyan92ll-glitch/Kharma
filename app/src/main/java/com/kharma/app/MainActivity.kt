@@ -76,7 +76,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
     var dialog by remember{mutableIntStateOf(0)}
     var name by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var cost by remember{mutableStateOf("")}
     var boxPrice by remember{mutableStateOf("")};var boxCost by remember{mutableStateOf("")};var photoUri by remember{mutableStateOf("")}
-    var qty by remember{mutableStateOf("1")};var saleUnit by remember{mutableStateOf("کیلو")}
+    var qty by remember{mutableStateOf("")};var saleUnit by remember{mutableStateOf("کیلو")}
     var title by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")}
     var selected by remember{mutableStateOf<Product?>(null)}
     var editingSale by remember{mutableStateOf<Sale?>(null)}
@@ -147,7 +147,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         if(products.isEmpty())Text("اول از بخش محصولات، یک محصول اضافه کن.")
                         else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
                             items(products,key={it.id}){p->
-                                Card(onClick={selected=p;qty="1";saleUnit="کیلو";dialog=2},modifier=Modifier.fillMaxWidth()){
+                                Card(onClick={selected=p;qty="";saleUnit="کیلو";dialog=2},modifier=Modifier.fillMaxWidth()){
                                     Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
                                         Column(Modifier.weight(1f)){Text(p.name,fontWeight=FontWeight.Bold);Text("${p.price.fa()} تومان / کیلو",color=Color.Gray);if(p.boxPrice>0)Text("${p.boxPrice.fa()} تومان / جعبه",color=Color.Gray)}
                                         Text("ثبت فروش",color=green)
@@ -205,7 +205,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                             FilterChip(selected=saleUnit=="کیلو",onClick={saleUnit="کیلو"},label={Text("کیلویی")})
                             FilterChip(selected=saleUnit=="جعبه",onClick={saleUnit="جعبه"},label={Text("جعبه‌ای")})
                         }
-                        Field("تعداد ${saleUnit}",qty,KeyboardType.Decimal){qty=it}
+                        Field("تعداد ${saleUnit}",qty,KeyboardType.Number){v->qty=v.filter{it.isDigit()}}
                         selected?.let{val v=if(saleUnit=="کیلو")it.price else it.boxPrice;Text("قیمت هر ${saleUnit}: ${v.fa()} تومان",color=green);if(saleUnit=="جعبه"&&v<=0)Text("قیمت جعبه را در ویرایش محصول وارد کن.",color=Color.Red,fontSize=12.sp)}
                     }
                     3->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Field("عنوان هزینه",title){title=it};Field("مبلغ (تومان)",amount,KeyboardType.Number){amount=it}}
@@ -226,7 +226,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         }
                     }
                     2->{
-                        val q=qty.replace(',','.').toDoubleOrNull();val p=selected
+                        val q=qty.toLongOrNull()?.toDouble();val p=selected
                         if(q!=null&&q>0&&p!=null){
                             val unitPrice=if(saleUnit=="کیلو")p.price else p.boxPrice
                             val unitCost=if(saleUnit=="کیلو")p.cost else p.boxCost
