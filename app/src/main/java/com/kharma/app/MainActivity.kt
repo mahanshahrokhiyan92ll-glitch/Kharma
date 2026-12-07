@@ -370,11 +370,11 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                             Card(shape=RoundedCornerShape(10.dp)){
                                 Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
                                     Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=line!=null,onCheckedChange={checked->
-                                        orderLines=if(checked){val u=if(p.price>0)"کیلو" else if(p.itemPrice>0)"عدد" else "جعبه";val v=when(u){"کیلو"->p.price;"عدد"->p.itemPrice;else->p.boxPrice};orderLines+OrderLine(p.id,p.name,1.0,u,v)}else orderLines.filterNot{it.productId==p.id}
+                                        orderLines=if(checked){val u=if(p.price>0)"کیلو" else if(p.itemPrice>0)"عدد" else "جعبه";val v=when(u){"کیلو"->p.price;"عدد"->p.itemPrice;else->p.boxPrice};orderLines+OrderLine(p.id,p.name,0.0,u,v)}else orderLines.filterNot{it.productId==p.id}
                                     });Text(p.name,fontWeight=FontWeight.SemiBold)}
                                     if(line!=null){
                                         Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("کیلو","جعبه","عدد").forEach{u->FilterChip(selected=line.unit==u,onClick={val v=when(u){"کیلو"->p.price;"جعبه"->p.boxPrice;else->p.itemPrice};orderLines=orderLines.map{if(it.productId==p.id)it.copy(unit=u,unitPrice=v)else it}},label={Text(when(u){"کیلو"->"کیلویی";"جعبه"->"جعبه‌ای";else->"عددی"})})}}
-                                        Field("تعداد ${line.unit}",line.qty.toString(),KeyboardType.Decimal){v->val q=v.replace(',','.').toDoubleOrNull();if(q!=null&&q>0)orderLines=orderLines.map{if(it.productId==p.id)it.copy(qty=q)else it}}
+                                        Field("تعداد ${line.unit}",if(line.qty==0.0)"0" else line.qty.toString(),KeyboardType.Decimal){v->val q=v.replace(',','.').toDoubleOrNull();if(q!=null&&q>=0)orderLines=orderLines.map{if(it.productId==p.id)it.copy(qty=q)else it}}
                                         Text("قیمت واحد: ${line.unitPrice.fa()} تومان • مبلغ: ${line.total.fa()} تومان",fontSize=12.sp,color=green)
                                     }
                                 }
