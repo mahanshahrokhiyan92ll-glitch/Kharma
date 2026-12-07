@@ -253,7 +253,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                     2->{
                         val now=System.currentTimeMillis()
                         val valid=orderLines.mapNotNull{d->val p=products.firstOrNull{it.id==d.productId};val q=d.qty.replace(',','.').toDoubleOrNull();if(p==null||q==null||q<=0)null else{val unitPrice=if(d.unit=="کیلو")p.price else p.boxPrice;val unitCost=if(d.unit=="کیلو")p.cost else p.boxCost;if(unitPrice<=0)null else Sale(p.name,q,unitPrice,unitCost,d.unit,now,customer.trim())}}
-                        if(customer.isNotBlank()&&valid.isNotEmpty()){sales.addAll(0,valid);persist();dialog=0}
+                        if(customer.isNotBlank()&&valid.isNotEmpty()&&valid.size==orderLines.size){sales.addAll(0,valid);persist();dialog=0}
                     }
                     3->{val a=amount.toLongOrNull();if(title.isNotBlank()&&a!=null&&a>0){expenses.add(0,Expense(title,a));persist();dialog=0}}
                     5->{selected?.let{p->products.removeAll{it.id==p.id};persist()};dialog=0}
