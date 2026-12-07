@@ -151,7 +151,7 @@ private fun Long.fa()=NumberFormat.getNumberInstance(Locale("fa","IR")).format(t
                         Spacer(Modifier.height(10.dp))
                         if(products.isEmpty())Text("اول از بخش محصولات، یک محصول اضافه کن.")
                         else if(sales.isEmpty())Text("هنوز سفارشی ثبت نشده است.")
-                        else LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(9.dp)){
+                        else LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp)){
                             val groups=sales.groupBy{it.time to it.customer}.entries.sortedByDescending{it.key.first}
                             items(groups,key={it.key.first.toString()+it.key.second}){entry->
                                 Card(shape=RoundedCornerShape(16.dp)){
